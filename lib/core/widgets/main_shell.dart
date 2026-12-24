@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_theme.dart';
 import '../database/app_database.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
+import '../../features/pos/presentation/pos_screen.dart';
 
-/// Indeks tab aktif (default 1 = Manajemen Stok selama Fase 2; di Fase 3 diubah ke 0 = Kasir)
-final mainNavIndexProvider = StateProvider<int>((ref) => 1);
+/// Indeks tab aktif (default 0 = Layar Kasir POS)
+final mainNavIndexProvider = StateProvider<int>((ref) => 0);
 
 class MainShell extends ConsumerWidget {
   const MainShell({super.key});
@@ -17,13 +18,8 @@ class MainShell extends ConsumerWidget {
     final lowStockCount =
         ref.watch(lowStockProductsStreamProvider).valueOrNull?.length ?? 0;
 
-    const screens = [
-      _ModulePlaceholderScreen(
-        title: 'Kasir (POS)',
-        subtitle:
-            'Akan dibangun pada Fase 3: Katalog produk, keranjang belanja, dan transaksi atomik.',
-        icon: Icons.point_of_sale,
-      ),
+    final screens = const [
+      PosScreen(),
       InventoryScreen(),
       _ModulePlaceholderScreen(
         title: 'Riwayat Transaksi',
@@ -74,7 +70,7 @@ class MainShell extends ConsumerWidget {
                     NavigationRailDestination(
                       icon: buildInventoryIcon(false),
                       selectedIcon: buildInventoryIcon(true),
-                      label: const Text('Stok'),
+                      label: Text('Stok'),
                     ),
                     const NavigationRailDestination(
                       icon: Icon(Icons.receipt_long_outlined),
