@@ -5,8 +5,9 @@ import '../constants/app_theme.dart';
 import '../database/app_database.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/pos/presentation/pos_screen.dart';
+import '../../features/transactions/presentation/transactions_screen.dart';
 
-/// Indeks tab aktif (default 0 = Layar Kasir POS)
+/// Indeks tab aktif (0 = Kasir, 1 = Stok, 2 = Riwayat)
 final mainNavIndexProvider = StateProvider<int>((ref) => 0);
 
 class MainShell extends ConsumerWidget {
@@ -14,26 +15,17 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentIndex = ref.watch(mainNavIndexProvider);
+    final rawIndex = ref.watch(mainNavIndexProvider);
     final lowStockCount =
         ref.watch(lowStockProductsStreamProvider).valueOrNull?.length ?? 0;
 
-    final screens = const [
+    const screens = [
       PosScreen(),
       InventoryScreen(),
-      _ModulePlaceholderScreen(
-        title: 'Riwayat Transaksi',
-        subtitle:
-            'Akan dibangun pada Fase 4: Daftar struk harian, detail item, dan status sync cloud.',
-        icon: Icons.receipt_long,
-      ),
-      _ModulePlaceholderScreen(
-        title: 'Laporan Ringkas',
-        subtitle:
-            'Akan dibangun pada Fase 4: Ringkasan omzet, estimasi laba kotor, dan 5 produk terlaris.',
-        icon: Icons.bar_chart_rounded,
-      ),
+      TransactionsScreen(),
     ];
+
+    final currentIndex = rawIndex.clamp(0, screens.length - 1);
 
     Widget buildInventoryIcon(bool selected) {
       final icon =
@@ -48,41 +40,45 @@ class MainShell extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isTablet = constraints.maxWidth >= AppTheme.tabletBreakpoint;
+        final isWide = constraints.maxWidth >= AppTheme.tabletBreakpoint;
 
-        if (isTablet) {
+        if (isWide) {
           return Scaffold(
             body: Row(
               children: [
-                NavigationRail(
-                  selectedIndex: currentIndex,
-                  labelType: NavigationRailLabelType.all,
-                  backgroundColor: Colors.white,
-                  onDestinationSelected: (index) {
-                    ref.read(mainNavIndexProvider.notifier).state = index;
-                  },
-                  destinations: [
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.point_of_sale_outlined),
-                      selectedIcon: Icon(Icons.point_of_sale),
-                      label: Text('Kasir'),
+                // Scrollable NavigationRail agar aman di HP landscape & skala teks 150%
+                SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(minHeight: constraints.maxHeight),
+                    child: IntrinsicHeight(
+                      child: NavigationRail(
+                        selectedIndex: currentIndex,
+                        labelType: NavigationRailLabelType.all,
+                        backgroundColor: Colors.white,
+                        onDestinationSelected: (index) {
+                          ref.read(mainNavIndexProvider.notifier).state = index;
+                        },
+                        destinations: [
+                          const NavigationRailDestination(
+                            icon: Icon(Icons.point_of_sale_outlined),
+                            selectedIcon: Icon(Icons.point_of_sale),
+                            label: Text('Kasir'),
+                          ),
+                          NavigationRailDestination(
+                            icon: buildInventoryIcon(false),
+                            selectedIcon: buildInventoryIcon(true),
+                            label: const Text('Stok'),
+                          ),
+                          const NavigationRailDestination(
+                            icon: Icon(Icons.receipt_long_outlined),
+                            selectedIcon: Icon(Icons.receipt_long),
+                            label: Text('Riwayat'),
+                          ),
+                        ],
+                      ),
                     ),
-                    NavigationRailDestination(
-                      icon: buildInventoryIcon(false),
-                      selectedIcon: buildInventoryIcon(true),
-                      label: Text('Stok'),
-                    ),
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.receipt_long_outlined),
-                      selectedIcon: Icon(Icons.receipt_long),
-                      label: Text('Riwayat'),
-                    ),
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.bar_chart_outlined),
-                      selectedIcon: Icon(Icons.bar_chart_rounded),
-                      label: Text('Laporan'),
-                    ),
-                  ],
+                  ),
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(
@@ -122,57 +118,10 @@ class MainShell extends ConsumerWidget {
                 selectedIcon: Icon(Icons.receipt_long),
                 label: 'Riwayat',
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.bar_chart_outlined),
-                selectedIcon: Icon(Icons.bar_chart_rounded),
-                label: 'Laporan',
-              ),
             ],
           ),
         );
       },
-    );
-  }
-}
-
-class _ModulePlaceholderScreen extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  const _ModulePlaceholderScreen({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 64, color: AppTheme.primaryColor),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

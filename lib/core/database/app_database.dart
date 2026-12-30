@@ -177,6 +177,22 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  // --- B2. OPERASI BACA RIWAYAT TRANSAKSI ---
+
+  /// Stream seluruh transaksi dari yang paling baru
+  Stream<List<Transaction>> watchAllTransactions() {
+    return (select(transactions)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .watch();
+  }
+
+  /// Ambil rincian barang untuk satu transaksi
+  Future<List<TransactionItem>> getItemsByTransactionId(String txId) {
+    return (select(transactionItems)
+          ..where((t) => t.transactionId.equals(txId)))
+        .get();
+  }
+
   // --- C. SEED DATA AWAL BARANG TOKO KELONTONG ---
 
   Future<void> seedInitialWarungDataIfEmpty() async {
@@ -268,4 +284,8 @@ final allProductsStreamProvider = StreamProvider<List<Product>>((ref) {
 
 final lowStockProductsStreamProvider = StreamProvider<List<Product>>((ref) {
   return ref.watch(appDatabaseProvider).watchLowStockProducts();
+});
+
+final allTransactionsStreamProvider = StreamProvider<List<Transaction>>((ref) {
+  return ref.watch(appDatabaseProvider).watchAllTransactions();
 });

@@ -19,8 +19,6 @@ dependencies:
   path_provider: ^2.1.6
   path: ^1.9.1
 
-  # Cloud Backend & Deteksi Jaringan (Untuk Fase 4)
-  supabase_flutter: ^2.5.6
   connectivity_plus: ^6.0.3
 
   # Utilitas (UUID Offline & Format Rupiah/Tanggal)

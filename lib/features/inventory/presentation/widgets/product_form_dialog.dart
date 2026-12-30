@@ -18,7 +18,7 @@ Future<void> showProductForm(BuildContext context, {Product? product}) {
     return showDialog<void>(
       context: context,
       builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540, maxHeight: 720),
           child: ProductFormContent(product: product, isDialog: true),
@@ -98,6 +98,32 @@ class _ProductFormContentState extends ConsumerState<ProductFormContent> {
     super.dispose();
   }
 
+  /// Otomatis menumpuk 2 input menjadi 1 kolom saat layar sempit atau skala teks >= 1.3
+  Widget _responsivePair(BuildContext context, Widget first, Widget second) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 380 || textScale >= 1.3) {
+          return Column(
+            children: [
+              first,
+              const SizedBox(height: 14),
+              second,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _saveProduct() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
@@ -117,8 +143,7 @@ class _ProductFormContentState extends ConsumerState<ProductFormContent> {
         stock: drift.Value(int.parse(_stockController.text.trim())),
         minStockAlert: drift.Value(int.parse(_minStockController.text.trim())),
         isDeleted: const drift.Value(false),
-        isSynced:
-            const drift.Value(false), // Tandai perlu sinkronisasi ke Supabase
+        isSynced: const drift.Value(false),
         updatedAt: drift.Value(DateTime.now()),
       );
 
@@ -170,77 +195,77 @@ class _ProductFormContentState extends ConsumerState<ProductFormContent> {
                 : null,
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Kategori',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: defaultWarungCategories
-                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                      .toList(),
-                  onChanged: (val) {
-                    if (val != null) setState(() => _selectedCategory = val);
-                  },
-                ),
+          _responsivePair(
+            context,
+            DropdownButtonFormField<String>(
+              initialValue: _selectedCategory,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Kategori',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _skuController,
-                  decoration: const InputDecoration(
-                    labelText: 'Kode / SKU (Opsional)',
-                    hintText: 'Contoh: SMB-005',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
+              items: defaultWarungCategories
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Text(c, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedCategory = val);
+              },
+            ),
+            TextFormField(
+              controller: _skuController,
+              decoration: const InputDecoration(
+                labelText: 'Kode / SKU (Opsional)',
+                hintText: 'Contoh: SMB-005',
+                border: OutlineInputBorder(),
               ),
-            ],
+            ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _buyPriceController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Harga Modal (Rp) *',
-                    prefixText: 'Rp ',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  validator: (val) {
-                    if (val == null || val.isEmpty) return 'Wajib diisi';
-                    if (int.tryParse(val) == null) return 'Harus angka';
-                    return null;
-                  },
-                ),
+          _responsivePair(
+            context,
+            TextFormField(
+              controller: _buyPriceController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(9),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Harga Modal (Rp) *',
+                prefixText: 'Rp ',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _sellPriceController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Harga Jual (Rp) *',
-                    prefixText: 'Rp ',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  validator: (val) {
-                    if (val == null || val.isEmpty) return 'Wajib diisi';
-                    if (int.tryParse(val) == null) return 'Harus angka';
-                    return null;
-                  },
-                ),
+              onChanged: (_) => setState(() {}),
+              validator: (val) {
+                if (val == null || val.isEmpty) return 'Wajib diisi';
+                if (int.tryParse(val) == null) return 'Harus angka';
+                return null;
+              },
+            ),
+            TextFormField(
+              controller: _sellPriceController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(9),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Harga Jual (Rp) *',
+                prefixText: 'Rp ',
+                border: OutlineInputBorder(),
               ),
-            ],
+              onChanged: (_) => setState(() {}),
+              validator: (val) {
+                if (val == null || val.isEmpty) return 'Wajib diisi';
+                if (int.tryParse(val) == null) return 'Harus angka';
+                return null;
+              },
+            ),
           ),
           if (hasPriceInputs) ...[
             const SizedBox(height: 10),
@@ -287,39 +312,39 @@ class _ProductFormContentState extends ConsumerState<ProductFormContent> {
             ),
           ],
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _stockController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Stok Saat Ini *',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (val) => (val == null || int.tryParse(val) == null)
-                      ? 'Isi angka stok'
-                      : null,
-                ),
+          _responsivePair(
+            context,
+            TextFormField(
+              controller: _stockController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Stok Saat Ini *',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _minStockController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Batas Stok Tipis *',
-                    helperText: 'Peringatan muncul <= angka ini',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (val) => (val == null || int.tryParse(val) == null)
-                      ? 'Isi angka batas'
-                      : null,
-                ),
+              validator: (val) => (val == null || int.tryParse(val) == null)
+                  ? 'Isi angka stok'
+                  : null,
+            ),
+            TextFormField(
+              controller: _minStockController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Batas Stok Tipis *',
+                helperText: 'Peringatan muncul <= angka ini',
+                border: OutlineInputBorder(),
               ),
-            ],
+              validator: (val) => (val == null || int.tryParse(val) == null)
+                  ? 'Isi angka batas'
+                  : null,
+            ),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -331,7 +356,9 @@ class _ProductFormContentState extends ConsumerState<ProductFormContent> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Icon(Icons.save),
               label: Text(_isEditing ? 'Simpan Perubahan' : 'Tambah Barang'),

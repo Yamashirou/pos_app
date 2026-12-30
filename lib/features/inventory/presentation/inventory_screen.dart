@@ -68,47 +68,22 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final searchQuery = ref.watch(inventorySearchQueryProvider);
 
     final lowStockCount = lowStockAsync.valueOrNull?.length ?? 0;
+    final textScale =
+        (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Stok'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              selected: lowStockOnly,
-              showCheckmark: false,
-              avatar: Icon(
-                Icons.warning_amber_rounded,
-                size: 18,
-                color: lowStockOnly ? Colors.white : AppTheme.dangerColor,
-              ),
-              label: Text(
-                'Stok Tipis ($lowStockCount)',
-                style: TextStyle(
-                  color: lowStockOnly ? Colors.white : AppTheme.dangerColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12.5,
-                ),
-              ),
-              backgroundColor: Colors.white,
-              selectedColor: AppTheme.dangerColor,
-              side: BorderSide.none,
-              onSelected: (selected) {
-                ref.read(inventoryLowStockOnlyProvider.notifier).state =
-                    selected;
-              },
-            ),
-          ),
-        ],
       ),
       body: Column(
         children: [
-          // Kolom Pencarian & Filter Kategori
+          // Kolom Pencarian, Filter Stok Tipis & Kategori (aman di skala teks 150%)
           Container(
+            width: double.infinity,
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextField(
                   controller: _searchController,
@@ -137,25 +112,57 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   },
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  height: 36,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final cat = categories[index];
-                      final isSelected = selectedCategory == cat;
-                      return ChoiceChip(
-                        label: Text(cat),
-                        selected: isSelected,
-                        onSelected: (_) {
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        selected: lowStockOnly,
+                        showCheckmark: false,
+                        avatar: Icon(
+                          Icons.warning_amber_rounded,
+                          size: 18,
+                          color: lowStockOnly
+                              ? Colors.white
+                              : AppTheme.dangerColor,
+                        ),
+                        label: Text(
+                          'Stok Tipis ($lowStockCount)',
+                          style: TextStyle(
+                            color: lowStockOnly
+                                ? Colors.white
+                                : AppTheme.dangerColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        backgroundColor: Colors.red.shade50,
+                        selectedColor: AppTheme.dangerColor,
+                        side: BorderSide(
+                          color: lowStockOnly
+                              ? AppTheme.dangerColor
+                              : Colors.red.shade200,
+                        ),
+                        onSelected: (selected) {
                           ref
-                              .read(inventorySelectedCategoryProvider.notifier)
-                              .state = cat;
+                              .read(inventoryLowStockOnlyProvider.notifier)
+                              .state = selected;
                         },
-                      );
-                    },
+                      ),
+                      const SizedBox(width: 8),
+                      for (int i = 0; i < categories.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: Text(categories[i]),
+                          selected: selectedCategory == categories[i],
+                          onSelected: (_) {
+                            ref
+                                .read(
+                                    inventorySelectedCategoryProvider.notifier)
+                                .state = categories[i];
+                          },
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -163,7 +170,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           ),
           const Divider(height: 1),
 
-          // Daftar Produk Responsif (ListView HP / Grid 2 Kolom Tablet)
+          // Daftar Produk Responsif (ListView HP / Grid Tablet / maxWidth 1100px)
           Expanded(
             child: filteredProductsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -173,28 +180,37 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.inventory_2_outlined,
-                              size: 56, color: Colors.grey.shade400),
-                          const SizedBox(height: 12),
-                          Text(
-                            lowStockOnly
-                                ? 'Semua stok barang masih aman!'
-                                : 'Barang tidak ditemukan.',
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            lowStockOnly
-                                ? 'Tidak ada barang yang berada di bawah batas minimum.'
-                                : 'Coba ubah kata kunci pencarian atau tambah barang baru.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                        ],
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.inventory_2_outlined,
+                              size: 56,
+                              color: Colors.grey.shade400,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              lowStockOnly
+                                  ? 'Semua stok barang masih aman!'
+                                  : 'Barang tidak ditemukan.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              lowStockOnly
+                                  ? 'Tidak ada barang yang berada di bawah batas minimum.'
+                                  : 'Coba ubah kata kunci pencarian atau tambah barang baru.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -205,39 +221,53 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     final isWide =
                         constraints.maxWidth >= AppTheme.tabletBreakpoint;
 
-                    if (isWide) {
-                      return GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          mainAxisExtent: 164,
-                        ),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) => _ProductInventoryCard(
-                          product: items[index],
-                          onRestock: () =>
-                              showRestockDialog(context, items[index]),
-                          onEdit: () =>
-                              showProductForm(context, product: items[index]),
-                          onDelete: () => _confirmSoftDelete(items[index]),
-                        ),
-                      );
-                    }
+                    final content = isWide
+                        ? GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount:
+                                  constraints.maxWidth >= 1000 ? 3 : 2,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              mainAxisExtent: 192.0 * textScale,
+                            ),
+                            itemCount: items.length,
+                            itemBuilder: (context, index) =>
+                                _ProductInventoryCard(
+                              product: items[index],
+                              onRestock: () =>
+                                  showRestockDialog(context, items[index]),
+                              onEdit: () => showProductForm(
+                                context,
+                                product: items[index],
+                              ),
+                              onDelete: () => _confirmSoftDelete(items[index]),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                            itemCount: items.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) =>
+                                _ProductInventoryCard(
+                              product: items[index],
+                              onRestock: () =>
+                                  showRestockDialog(context, items[index]),
+                              onEdit: () => showProductForm(
+                                context,
+                                product: items[index],
+                              ),
+                              onDelete: () => _confirmSoftDelete(items[index]),
+                            ),
+                          );
 
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-                      itemCount: items.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) => _ProductInventoryCard(
-                        product: items[index],
-                        onRestock: () =>
-                            showRestockDialog(context, items[index]),
-                        onEdit: () =>
-                            showProductForm(context, product: items[index]),
-                        onDelete: () => _confirmSoftDelete(items[index]),
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1100),
+                        child: content,
                       ),
                     );
                   },
@@ -332,15 +362,19 @@ class _ProductInventoryCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade600),
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: badgeBg,
                     borderRadius: BorderRadius.circular(20),
@@ -357,7 +391,8 @@ class _ProductInventoryCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   AppFormatters.rupiah(product.sellPrice),
@@ -367,13 +402,14 @@ class _ProductInventoryCard extends StatelessWidget {
                     color: AppTheme.primaryColor,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Modal ${AppFormatters.rupiah(product.buyPrice)} • Laba ${AppFormatters.rupiah(profit)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                const SizedBox(height: 2),
+                Text(
+                  'Modal ${AppFormatters.rupiah(product.buyPrice)} • Laba ${AppFormatters.rupiah(profit)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade700,
                   ),
                 ),
               ],
@@ -381,13 +417,19 @@ class _ProductInventoryCard extends StatelessWidget {
             const Divider(height: 16),
             Row(
               children: [
-                OutlinedButton.icon(
-                  onPressed: onRestock,
-                  icon: const Icon(Icons.add_box_outlined, size: 16),
-                  label: const Text('Restock'),
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: onRestock,
+                    icon: const Icon(Icons.add_box_outlined, size: 16),
+                    label: const Text(
+                      'Restock',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -400,8 +442,11 @@ class _ProductInventoryCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Hapus Barang',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.delete_outline,
-                      size: 20, color: AppTheme.dangerColor),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 20,
+                    color: AppTheme.dangerColor,
+                  ),
                   onPressed: onDelete,
                 ),
               ],

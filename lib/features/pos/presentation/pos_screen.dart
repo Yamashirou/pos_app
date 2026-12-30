@@ -58,7 +58,6 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Sinkronkan stok/harga keranjang jika ada perubahan dari tab Manajemen Stok
     ref.listen<AsyncValue<List<Product>>>(allProductsStreamProvider, (_, next) {
       next.whenData((latestProducts) {
         ref.read(cartProvider.notifier).refreshProducts(latestProducts);
@@ -73,20 +72,24 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final totalItems = ref.watch(cartTotalItemsProvider);
     final totalAmount = ref.watch(cartTotalAmountProvider);
 
+    final textScaler = MediaQuery.textScalerOf(context);
+    final textScale = textScaler.scale(14) / 14;
+    // Tinggi kartu dihitung dari ukuran teks nyata (bukan angka statis),
+    // sehingga tetap muat saat skala teks sistem 150% - 200%.
+    final cardExtent = _PosProductCard.estimateHeight(textScaler);
+
     final qtyByProductId = {
       for (final item in cartItems) item.product.id: item.qty,
     };
 
-    Widget buildCatalogSection(
-        {required int crossAxisCount, required bool hasFloatingBar}) {
-      return Column(
-        children: [
-          // Bar Pencarian & Filter Kategori
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-            child: Column(
-              children: [
+    Widget buildCatalogSection({required bool hasFloatingBar}) {
+      final header = Container(
+        width: double.infinity,
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
@@ -111,113 +114,127 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     ref.read(posSearchQueryProvider.notifier).state = value;
                   },
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 36,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final cat = categories[index];
-                      return ChoiceChip(
-                        label: Text(cat),
-                        selected: selectedCategory == cat,
-                        onSelected: (_) {
-                          ref.read(posSelectedCategoryProvider.notifier).state =
-                              cat;
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-
-          // Grid Produk
-          Expanded(
-            child: productsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) =>
-                  Center(child: Text('Gagal memuat katalog: $err')),
-              data: (products) {
-                if (products.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Barang tidak ditemukan.\nCek kata kunci atau tambah barang di menu Stok.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade600),
-                      ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (int i = 0; i < categories.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(categories[i]),
+                      selected: selectedCategory == categories[i],
+                      onSelected: (_) {
+                        ref.read(posSelectedCategoryProvider.notifier).state =
+                            categories[i];
+                      },
                     ),
-                  );
-                }
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 
-                return GridView.builder(
-                  padding:
-                      EdgeInsets.fromLTRB(12, 12, 12, hasFloatingBar ? 88 : 16),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    mainAxisExtent: 138,
-                  ),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    final product = products[index];
-                    final inCartQty = qtyByProductId[product.id] ?? 0;
-                    return _PosProductCard(
-                      product: product,
-                      inCartQty: inCartQty,
-                      onTap: () => _handleProductTap(product),
-                    );
-                  },
+      Widget messageSliver(Widget child) => SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(padding: const EdgeInsets.all(24), child: child),
+            ),
+          );
+
+      final catalogSliver = productsAsync.when(
+        loading: () => messageSliver(const CircularProgressIndicator()),
+        error: (err, _) => messageSliver(Text('Gagal memuat katalog: $err')),
+        data: (products) {
+          if (products.isEmpty) {
+            return messageSliver(
+              Text(
+                'Barang tidak ditemukan.\nCek kata kunci atau tambah barang di menu Stok.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
+            );
+          }
+
+          return SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              12,
+              12,
+              12,
+              hasFloatingBar ? (92 * textScale) : 16,
+            ),
+            sliver: SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 210,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                mainAxisExtent: cardExtent,
+              ),
+              itemCount: products.length,
+              itemBuilder: (context, index) {
+                final product = products[index];
+                final inCartQty = qtyByProductId[product.id] ?? 0;
+                return _PosProductCard(
+                  product: product,
+                  inCartQty: inCartQty,
+                  onTap: () => _handleProductTap(product),
                 );
               },
             ),
-          ),
-        ],
+          );
+        },
+      );
+
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          // Layar pendek (HP landscape / skala teks besar / keyboard terbuka):
+          // kolom pencarian ikut digulir bersama katalog agar tidak overflow.
+          final isShort = constraints.maxHeight < 220 + 140 * textScale;
+          if (isShort) {
+            return CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: header),
+                const SliverToBoxAdapter(child: Divider(height: 1)),
+                catalogSliver,
+              ],
+            );
+          }
+          return Column(
+            children: [
+              header,
+              const Divider(height: 1),
+              Expanded(child: CustomScrollView(slivers: [catalogSliver])),
+            ],
+          );
+        },
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kasir (POS)'),
-      ),
+      appBar: AppBar(title: const Text('Kasir (POS)')),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isTablet = constraints.maxWidth >= AppTheme.tabletBreakpoint;
+          final useSplitView = constraints.maxWidth >= 680;
 
-          if (isTablet) {
-            final gridColumns = constraints.maxWidth >= 980 ? 4 : 3;
+          if (useSplitView) {
+            final cartWidth = constraints.maxWidth >= 900 ? 360.0 : 310.0;
             return Row(
               children: [
-                Expanded(
-                  flex: 65,
-                  child: buildCatalogSection(
-                    crossAxisCount: gridColumns,
-                    hasFloatingBar: false,
-                  ),
-                ),
+                Expanded(child: buildCatalogSection(hasFloatingBar: false)),
                 const VerticalDivider(width: 1),
-                const SizedBox(
-                  width: 360,
-                  child: CartPanel(isBottomSheet: false),
+                SizedBox(
+                  width: cartWidth,
+                  child: const CartPanel(isBottomSheet: false),
                 ),
               ],
             );
           }
 
-          // Mode HP (< 600px): Katalog + Floating Cart Bar di bawah
           return Stack(
             children: [
-              buildCatalogSection(
-                crossAxisCount: 2,
-                hasFloatingBar: totalItems > 0,
-              ),
+              buildCatalogSection(hasFloatingBar: totalItems > 0),
               if (totalItems > 0)
                 Positioned(
                   left: 12,
@@ -232,7 +249,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       onTap: _openMobileCartSheet,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 14),
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: [
                             const Icon(Icons.shopping_cart,
@@ -245,6 +264,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                 children: [
                                   Text(
                                     '$totalItems item di keranjang',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white70,
                                       fontSize: 12,
@@ -252,6 +273,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                   ),
                                   Text(
                                     AppFormatters.rupiah(totalAmount),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 16,
@@ -261,6 +284,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
                             const Text(
                               'Bayar',
                               style: TextStyle(
@@ -268,7 +292,6 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(width: 4),
                             const Icon(Icons.chevron_right,
                                 color: Colors.white),
                           ],
@@ -295,6 +318,16 @@ class _PosProductCard extends StatelessWidget {
     required this.inCartQty,
     required this.onTap,
   });
+
+  /// Perkiraan tinggi kartu berdasarkan skala teks pengguna.
+  static double estimateHeight(TextScaler scaler) {
+    const lineHeight = 1.5;
+    final textHeight = (scaler.scale(11) + 4) * lineHeight + // kategori/badge
+        scaler.scale(13.5) * lineHeight * 2 + // nama (maks 2 baris)
+        scaler.scale(14.5) * lineHeight + // harga
+        scaler.scale(11.5) * lineHeight; // stok
+    return textHeight + 20 /* padding */ + 4 /* border */ + 12 /* jarak */;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -352,29 +385,41 @@ class _PosProductCard extends StatelessWidget {
                     ),
                 ],
               ),
-              Text(
-                product.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
-                  color: isOutOfStock ? Colors.grey.shade500 : Colors.black87,
+              Flexible(
+                child: Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                    color:
+                        isOutOfStock ? Colors.grey.shade500 : Colors.black87,
+                  ),
                 ),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    AppFormatters.rupiah(product.sellPrice),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14.5,
-                      color: isOutOfStock ? Colors.grey : AppTheme.primaryColor,
+                  // Harga tidak boleh terpotong: dikecilkan otomatis bila sempit
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      AppFormatters.rupiah(product.sellPrice),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14.5,
+                        color:
+                            isOutOfStock ? Colors.grey : AppTheme.primaryColor,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     isOutOfStock
                         ? 'Stok Habis'
                         : (isLowStock

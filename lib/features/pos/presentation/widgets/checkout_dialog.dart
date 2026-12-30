@@ -168,8 +168,10 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
                   children: [
                     Text(
                       'Total Belanja ($totalItems item)',
-                      style:
-                          TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: 13,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -195,12 +197,20 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
                 segments: const [
                   ButtonSegment(
                     value: 'Tunai',
-                    label: Text('Tunai'),
+                    label: Text(
+                      'Tunai',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     icon: Icon(Icons.payments_outlined),
                   ),
                   ButtonSegment(
                     value: 'QRIS',
-                    label: Text('QRIS'),
+                    label: Text(
+                      'QRIS',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     icon: Icon(Icons.qr_code_2),
                   ),
                 ],
@@ -223,7 +233,10 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
                 TextField(
                   controller: _paymentController,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
                   decoration: const InputDecoration(
                     labelText: 'Uang Diterima (Rp)',
                     prefixText: 'Rp ',
@@ -249,8 +262,10 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
                 ),
                 const SizedBox(height: 14),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: isSufficient
                         ? Colors.green.shade50
@@ -258,17 +273,19 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        isSufficient ? 'Uang Kembalian' : 'Uang Kurang',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: isSufficient
-                              ? AppTheme.successColor
-                              : AppTheme.dangerColor,
+                      Expanded(
+                        child: Text(
+                          isSufficient ? 'Uang Kembalian' : 'Uang Kurang',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isSufficient
+                                ? AppTheme.successColor
+                                : AppTheme.dangerColor,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         AppFormatters.rupiah(difference.abs()),
                         style: TextStyle(
@@ -331,7 +348,9 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white),
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.check_circle_outline),
           label: const Text('Proses Bayar'),
