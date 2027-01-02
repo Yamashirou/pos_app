@@ -6,6 +6,7 @@ import '../database/app_database.dart';
 import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/pos/presentation/pos_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../../features/sync/presentation/sync_providers.dart';
 
 /// Indeks tab aktif (0 = Kasir, 1 = Stok, 2 = Riwayat)
 final mainNavIndexProvider = StateProvider<int>((ref) => 0);
@@ -15,6 +16,8 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Mengaktifkan auto-sync & pemantau jaringan selama pengguna login
+    ref.watch(syncProvider);
     final rawIndex = ref.watch(mainNavIndexProvider);
     final lowStockCount =
         ref.watch(lowStockProductsStreamProvider).valueOrNull?.length ?? 0;

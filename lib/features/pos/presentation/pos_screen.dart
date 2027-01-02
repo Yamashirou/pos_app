@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/utils/formatters.dart';
 import 'pos_providers.dart';
 import 'widgets/cart_panel.dart';
+import '../../sync/presentation/sync_status_button.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -90,30 +91,29 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Cari barang atau kode SKU...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              ref.read(posSearchQueryProvider.notifier).state =
-                                  '';
-                            },
-                          )
-                        : null,
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  onChanged: (value) {
-                    ref.read(posSearchQueryProvider.notifier).state = value;
-                  },
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Cari barang atau kode SKU...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          ref.read(posSearchQueryProvider.notifier).state = '';
+                        },
+                      )
+                    : null,
+                isDense: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
+              ),
+              onChanged: (value) {
+                ref.read(posSearchQueryProvider.notifier).state = value;
+              },
+            ),
             const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -213,7 +213,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Kasir (POS)')),
+      appBar: AppBar(
+        title: const Text('Kasir (POS)'),
+        actions: const [SyncStatusButton()],
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final useSplitView = constraints.maxWidth >= 680;
@@ -393,8 +396,7 @@ class _PosProductCard extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13.5,
-                    color:
-                        isOutOfStock ? Colors.grey.shade500 : Colors.black87,
+                    color: isOutOfStock ? Colors.grey.shade500 : Colors.black87,
                   ),
                 ),
               ),

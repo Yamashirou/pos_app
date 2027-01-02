@@ -193,6 +193,39 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
+  // --- B3. OPERASI ANTREAN SINKRONISASI (OFFLINE-FIRST G2) ---
+
+  /// Ambil semua produk yang belum tersinkronisasi (termasuk yang baru di-soft-delete)
+  Future<List<Product>> getUnsyncedProducts() {
+    return (select(products)..where((t) => t.isSynced.equals(false))).get();
+  }
+
+  /// Tandai satu produk sudah berhasil tersinkronisasi ke server
+  Future<void> markProductSynced(String productId) async {
+    await (update(products)..where((t) => t.id.equals(productId))).write(
+      const ProductsCompanion(isSynced: Value(true)),
+    );
+  }
+
+  /// Gabungkan data dari server ke SQLite tanpa menimpa perubahan lokal yang belum sync
+  Future<void> mergeRemoteProducts(List<ProductsCompanion> remoteItems) async {
+    await transaction(() async {
+      final unsyncedIds =
+          (await getUnsyncedProducts()).map((p) => p.id).toSet();
+      for (final item in remoteItems) {
+        if (unsyncedIds.contains(item.id.value)) continue;
+        await into(products).insertOnConflictUpdate(item);
+      }
+    });
+  }
+
+  /// Stream jumlah perubahan produk yang masih menunggu koneksi internet
+  Stream<int> watchUnsyncedProductsCount() {
+    return (select(products)..where((t) => t.isSynced.equals(false)))
+        .watch()
+        .map((rows) => rows.length);
+  }
+
   // --- C. SEED DATA AWAL BARANG TOKO KELONTONG ---
 
   Future<void> seedInitialWarungDataIfEmpty() async {
@@ -288,4 +321,8 @@ final lowStockProductsStreamProvider = StreamProvider<List<Product>>((ref) {
 
 final allTransactionsStreamProvider = StreamProvider<List<Transaction>>((ref) {
   return ref.watch(appDatabaseProvider).watchAllTransactions();
+});
+
+final unsyncedProductsCountProvider = StreamProvider<int>((ref) {
+  return ref.watch(appDatabaseProvider).watchUnsyncedProductsCount();
 });

@@ -19,6 +19,9 @@ dependencies:
   path_provider: ^2.1.6
   path: ^1.9.1
 
+  # HTTP REST Murni, Penyimpanan Token Aman & Deteksi Jaringan
+  http: ^1.2.2
+  flutter_secure_storage: ^9.2.2
   connectivity_plus: ^6.0.3
 
   # Utilitas (UUID Offline & Format Rupiah/Tanggal)

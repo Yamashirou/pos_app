@@ -7,6 +7,7 @@ import '../../../core/utils/formatters.dart';
 import 'inventory_providers.dart';
 import 'widgets/product_form_dialog.dart';
 import 'widgets/restock_dialog.dart';
+import '../../sync/presentation/sync_status_button.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
@@ -74,6 +75,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Stok'),
+        actions: const [SyncStatusButton()],
       ),
       body: Column(
         children: [
