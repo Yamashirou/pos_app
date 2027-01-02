@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../pos_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/file_export_service.dart';
 
 Future<void> showReceiptDialog(BuildContext context, ReceiptSummary receipt) {
   return showDialog<void>(
@@ -13,7 +14,7 @@ Future<void> showReceiptDialog(BuildContext context, ReceiptSummary receipt) {
   );
 }
 
-class ReceiptDialog extends StatelessWidget {
+class ReceiptDialog extends ConsumerWidget {
   final ReceiptSummary receipt;
 
   const ReceiptDialog({super.key, required this.receipt});
@@ -43,7 +44,7 @@ class ReceiptDialog extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -82,36 +83,38 @@ class ReceiptDialog extends StatelessWidget {
               ...receipt.items.map(
                 (item) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.product.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                            Text(
-                              '${item.qty} x ${AppFormatters.rupiah(item.product.sellPrice)}',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       Text(
-                        AppFormatters.rupiah(item.subtotal),
+                        item.product.name,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13.5,
                         ),
+                      ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 2,
+                        children: [
+                          Text(
+                            '${item.qty} x ${AppFormatters.rupiah(item.product.sellPrice)}',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            AppFormatters.rupiah(item.subtotal),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -142,19 +145,16 @@ class ReceiptDialog extends StatelessWidget {
       ),
       actions: [
         OutlinedButton.icon(
-          icon: const Icon(Icons.copy, size: 18),
-          label: const Text('Salin Struk'),
+          icon: const Icon(Icons.save_alt, size: 18),
+          label: const Text('Simpan .txt'),
           onPressed: () async {
-            await Clipboard.setData(
-                ClipboardData(text: _buildPlainTextReceipt()));
+            final service = ref.read(fileExportServiceProvider);
+            final result = await service.exportReceiptText(
+              invoiceNumber: receipt.invoiceNumber,
+              receiptContent: _buildPlainTextReceipt(),
+            );
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content:
-                      Text('Teks struk disalin. Siap ditempel ke WhatsApp!'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
+              await service.showExportFeedback(context, result);
             }
           },
         ),
@@ -182,28 +182,31 @@ class _ReceiptRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 2,
+        children: [
+          Text(
             label,
             style: TextStyle(
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
               fontSize: isBold ? 14.5 : 13.5,
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-            fontSize: isBold ? 15 : 13.5,
-            color: valueColor,
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+              fontSize: isBold ? 15 : 13.5,
+              color: valueColor,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -7,6 +7,8 @@ import '../../../core/utils/formatters.dart';
 import 'pos_providers.dart';
 import 'widgets/cart_panel.dart';
 import '../../sync/presentation/sync_status_button.dart';
+import '../domain/pos_validators.dart';
+import 'widgets/barcode_scanner_screen.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -55,6 +57,32 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _scanBarcodeToCart() async {
+    final code = await openBarcodeScanner(
+      context,
+      ref,
+      title: 'Scan Barcode Barang',
+    );
+    if (code == null || !mounted) return;
+
+    final products = ref.read(allProductsStreamProvider).valueOrNull ?? [];
+    final matched = PosValidators.findProductBySku(products, code);
+
+    if (matched == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Kode "$code" belum terdaftar di katalog stok.'),
+            backgroundColor: AppTheme.warningColor,
+          ),
+        );
+      return;
+    }
+
+    _handleProductTap(matched);
   }
 
   @override
@@ -215,7 +243,14 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kasir (POS)'),
-        actions: const [SyncStatusButton()],
+        actions: [
+          IconButton(
+            tooltip: 'Scan Barcode Barang',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanBarcodeToCart,
+          ),
+          const SyncStatusButton(),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {

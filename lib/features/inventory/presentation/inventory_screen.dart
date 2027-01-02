@@ -8,6 +8,8 @@ import 'inventory_providers.dart';
 import 'widgets/product_form_dialog.dart';
 import 'widgets/restock_dialog.dart';
 import '../../sync/presentation/sync_status_button.dart';
+import '../../../core/services/file_export_service.dart';
+import '../../../core/services/stock_notification_service.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
@@ -75,7 +77,42 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manajemen Stok'),
-        actions: const [SyncStatusButton()],
+        actions: [
+          IconButton(
+            tooltip: 'Kirim Notifikasi Stok Menipis',
+            icon: const Icon(Icons.notifications_active_outlined),
+            onPressed: () async {
+              final lowItems =
+                  ref.read(lowStockProductsStreamProvider).valueOrNull ?? [];
+              final sent = await ref
+                  .read(stockNotificationServiceProvider)
+                  .sendLowStockSummaryWithPrompt(context, lowItems);
+              if (sent && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content:
+                        Text('Notifikasi ringkasan stok dikirim ke perangkat.'),
+                    backgroundColor: AppTheme.successColor,
+                  ),
+                );
+              }
+            },
+          ),
+          IconButton(
+            tooltip: 'Ekspor Stok ke CSV',
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () async {
+              final products =
+                  ref.read(allProductsStreamProvider).valueOrNull ?? [];
+              final service = ref.read(fileExportServiceProvider);
+              final result = await service.exportProductsCsv(products);
+              if (context.mounted) {
+                await service.showExportFeedback(context, result);
+              }
+            },
+          ),
+          const SyncStatusButton(),
+        ],
       ),
       body: Column(
         children: [

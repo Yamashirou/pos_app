@@ -8,6 +8,7 @@ import '../../../../core/constants/app_theme.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/formatters.dart';
 import '../inventory_providers.dart';
+import '../../../pos/presentation/widgets/barcode_scanner_screen.dart';
 
 /// Helper responsif: Layar penuh di HP (< 600px), Modal Dialog di Tablet (>= 600px)
 Future<void> showProductForm(BuildContext context, {Product? product}) {
@@ -218,10 +219,24 @@ class _ProductFormContentState extends ConsumerState<ProductFormContent> {
             ),
             TextFormField(
               controller: _skuController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Kode / SKU (Opsional)',
                 hintText: 'Contoh: SMB-005',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: 'Scan Barcode ke SKU',
+                  icon: const Icon(Icons.qr_code_scanner),
+                  onPressed: () async {
+                    final code = await openBarcodeScanner(
+                      context,
+                      ref,
+                      title: 'Scan Kode SKU Barang',
+                    );
+                    if (code != null && mounted) {
+                      _skuController.text = code;
+                    }
+                  },
+                ),
               ),
             ),
           ),

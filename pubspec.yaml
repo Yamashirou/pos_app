@@ -28,6 +28,12 @@ dependencies:
   uuid: ^4.7.0
   intl: ^0.20.3
 
+  # Fitur Perangkat G3 (Kamera, Notifikasi Lokal, Berkas, & Manajemen Izin)
+  permission_handler: ^11.3.1
+  mobile_scanner: ^5.2.3
+  flutter_local_notifications: ^17.2.4
+  file_picker: ^8.1.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

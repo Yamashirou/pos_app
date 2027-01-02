@@ -6,6 +6,7 @@ import '../../../core/constants/app_theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/formatters.dart';
 import '../../sync/presentation/sync_status_button.dart';
+import '../../../core/services/file_export_service.dart';
 
 enum TransactionFilter { semua, hariIni, tunai, qris }
 
@@ -62,7 +63,22 @@ class TransactionsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Riwayat Transaksi'),
-        actions: const [SyncStatusButton()],
+        actions: [
+          IconButton(
+            tooltip: 'Ekspor Riwayat ke CSV',
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () async {
+              final transactions =
+                  ref.read(filteredTransactionsProvider).valueOrNull ?? [];
+              final service = ref.read(fileExportServiceProvider);
+              final result = await service.exportTransactionsCsv(transactions);
+              if (context.mounted) {
+                await service.showExportFeedback(context, result);
+              }
+            },
+          ),
+          const SyncStatusButton(),
+        ],
       ),
       body: Column(
         children: [

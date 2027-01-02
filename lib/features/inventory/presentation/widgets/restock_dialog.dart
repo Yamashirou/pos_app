@@ -69,50 +69,49 @@ class _RestockDialogState extends ConsumerState<RestockDialog> {
     final projectedStock = widget.product.stock + _addedQty;
 
     return AlertDialog(
+      scrollable: true,
       title: const Text('Tambah Stok Masuk (Restock)'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.product.name,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.product.name,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Stok saat ini: ${widget.product.stock}  →  Setelah restock: $projectedStock',
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontWeight: FontWeight.w500,
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Stok saat ini: ${widget.product.stock}  →  Setelah restock: $projectedStock',
-              style: TextStyle(
-                color: Colors.grey.shade700,
-                fontWeight: FontWeight.w500,
-              ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _qtyController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Jumlah barang masuk',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.add_box_outlined),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _qtyController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Jumlah barang masuk',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.add_box_outlined),
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final quick in [5, 10, 20, 40])
-                  ActionChip(
-                    label: Text('+$quick'),
-                    onPressed: () => _setQuickQty(quick),
-                  ),
-              ],
-            ),
-          ],
-        ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final quick in [5, 10, 20, 40])
+                ActionChip(
+                  label: Text('+$quick'),
+                  onPressed: () => _setQuickQty(quick),
+                ),
+            ],
+          ),
+        ],
       ),
       actions: [
         TextButton(

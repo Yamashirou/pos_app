@@ -8,6 +8,8 @@ import '../../../../core/constants/app_theme.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/formatters.dart';
 import '../pos_providers.dart';
+import '../../../../core/services/stock_notification_service.dart';
+import '../../domain/pos_validators.dart';
 
 Future<ReceiptSummary?> showCheckoutDialog(BuildContext context) {
   return showDialog<ReceiptSummary>(
@@ -60,14 +62,16 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
         ? totalAmount
         : (int.tryParse(_paymentController.text.trim()) ?? 0);
 
-    if (paymentAmount < totalAmount) {
-      setState(() {
-        _errorMessage = 'Nominal uang diterima kurang dari total belanja.';
-      });
+    final validation = PosValidators.validatePayment(
+      totalAmount: totalAmount,
+      paymentAmount: paymentAmount,
+      paymentMethod: _paymentMethod,
+    );
+    if (!validation.isValid) {
+      setState(() => _errorMessage = validation.errorMessage);
       return;
     }
-
-    final changeAmount = paymentAmount - totalAmount;
+    final changeAmount = validation.changeAmount;
     setState(() {
       _isProcessing = true;
       _errorMessage = null;
@@ -114,6 +118,16 @@ class _CheckoutDialogState extends ConsumerState<CheckoutDialog> {
 
       // Kosongkan keranjang hanya jika database sukses menyimpan
       ref.read(cartProvider.notifier).clear();
+
+      final newlyLowStock = items
+          .where((item) =>
+              (item.product.stock - item.qty) <= item.product.minStockAlert)
+          .map((item) =>
+              item.product.copyWith(stock: item.product.stock - item.qty))
+          .toList();
+      await ref
+          .read(stockNotificationServiceProvider)
+          .notifyLowStockAfterCheckoutSilently(newlyLowStock);
 
       final receipt = ReceiptSummary(
         invoiceNumber: invoiceNumber,

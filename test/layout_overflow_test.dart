@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:pos_kelontong/core/constants/app_theme.dart';
 import 'package:pos_kelontong/core/database/app_database.dart';
 import 'package:pos_kelontong/core/widgets/main_shell.dart';
@@ -17,6 +18,7 @@ import 'package:pos_kelontong/features/pos/presentation/pos_providers.dart';
 import 'package:pos_kelontong/features/pos/presentation/widgets/cart_panel.dart';
 import 'package:pos_kelontong/features/pos/presentation/widgets/checkout_dialog.dart';
 import 'package:pos_kelontong/features/pos/presentation/widgets/receipt_dialog.dart';
+import 'package:pos_kelontong/features/sync/presentation/sync_providers.dart';
 
 final _products = List.generate(
   8,
@@ -97,6 +99,9 @@ Future<List<String>> _pumpAndCollect(
         .overrideWith((ref) => Stream.value(_products.take(2).toList())),
     allTransactionsStreamProvider.overrideWith((ref) =>
         Stream.value(withHistory ? _transactions : const <Transaction>[])),
+    unsyncedProductsCountProvider.overrideWith((ref) => Stream.value(0)),
+    syncProvider
+        .overrideWith((ref) => SyncNotifier(ref, isAuthenticated: false)),
     mainNavIndexProvider.overrideWith((ref) => tab),
   ]);
 
@@ -168,6 +173,10 @@ final Map<String, _Action> _dialogs = {
 };
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID', null);
+  });
+
   for (final entry in _sizes.entries) {
     for (final scale in _scales) {
       final label = '${entry.key} skala ${scale}x';
