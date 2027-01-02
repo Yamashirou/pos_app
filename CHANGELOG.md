@@ -27,10 +27,15 @@ Catatan perkembangan aplikasi **POS & Manajemen Stok Toko Kelontong** per gate.
 - Fitur yang belum masuk di gate ini (direncanakan untuk Gate 2 & 3): autentikasi akun, sinkronisasi REST HTTP ke server, layar Laporan Ringkas, pengujian otomatis, dan fitur perangkat.
 
 ### 4. Penggunaan AI
+<<<<<<< HEAD
 
 - AI (Gemini) digunakan sebagai mentor untuk menyusun arsitektur awal (_Feature-First_), merancang skema tabel Drift beserta transaksi atomik, membantu _boilerplate_ layar responsif, serta mengaudit titik rawan _overflow_ untuk skala teks 150%.
 - Seluruh kode diuji langsung secara manual di perangkat/emulator (alur transaksi 3× berturut-turut, masukan kosong/ekstrem, rotasi _landscape_, tablet, dan skala teks 150%) sebelum dikunci pada tag `gate-1`.
 
+=======
+- AI (Gemini) digunakan sebagai mentor untuk menyusun arsitektur awal (*Feature-First*), merancang skema tabel Drift beserta transaksi atomik, membantu *boilerplate* layar responsif, serta mengaudit titik rawan *overflow* untuk skala teks 150%.
+- Seluruh kode diuji langsung secara manual di perangkat/emulator (alur transaksi 3× berturut-turut, masukan kosong/ekstrem, rotasi *landscape*, tablet, dan skala teks 150%) sebelum dikunci pada tag `gate-1`.
+>>>>>>> df6be14ad7286b4f40ba20f5c7b89ae77f4148b0
 ## gate-2 — Data
 
 ### 1. Perubahan
